@@ -1,0 +1,65 @@
+# AirPods Switch
+
+Klik één keer op de oortjes naast de klok om te verbinden of los te koppelen.
+Wit betekent vrij van Windows, groen betekent verbonden, oranje betekent bezig.
+Bij rood is een actie mislukt. Houd de muis op het pictogram voor de status.
+
+## Batterij van de AirPods Pro 3
+
+Houd de muis boven de oortjes. Links, rechts en het doosje hebben ieder
+een eigen percentage, afgerond in stappen van 10%. Een streepje betekent
+dat de app in de afgelopen 90 seconden geen waarde heeft ontvangen.
+Open het doosje met beide oortjes erin bij de pc en wacht even. Beweeg
+de muis zo nodig van het pictogram af en er weer naartoe.
+
+De app leest lokale Bluetooth LE-berichten van AirPods Pro 3 in de buurt.
+Bij meerdere sets van hetzelfde model kan de app ze verwisselen.
+De naam van het gekozen audioapparaat bepaalt niet wie het bericht verzond.
+
+## Van Mac, iPhone of iPad naar Windows
+
+1. Doe de AirPods in en pauzeer wat er speelt. Beëindig een eventueel gesprek.
+2. Klik op de witte oortjes in Windows. Wacht tot ze groen zijn.
+3. Blijft de verbinding op het Apple-apparaat hangen? Kies op de Mac
+   Bedieningspaneel > Bluetooth > je AirPods om los te koppelen.
+   Op iPhone of iPad kies je Instellingen > Bluetooth > ⓘ naast je AirPods
+   > Verbreek verbinding. Klik daarna opnieuw in Windows.
+
+## Van Windows naar Apple
+
+1. Pauzeer eerst de audio zodat die niet hard via je luidsprekers verder speelt.
+2. Klik op de groene oortjes. Wacht tot het pictogram wit wordt.
+3. Kies op de Mac onder Bedieningspaneel > Geluid je AirPods.
+   Open op iPhone of iPad het bedieningspaneel, tik bij de mediaspeler
+   op AirPlay en kies je AirPods. Soms doet Apple dit al automatisch.
+
+Windows kan de verbinding vrijgeven. Op welk apparaat je verder luistert,
+kies je op het Apple-apparaat zelf. Gebruik hiervoor nooit 'Vergeet dit apparaat'
+of 'Apparaat verwijderen'. Je bestaande koppelingen blijven bewaard.
+
+## Als het niet lukt
+
+- Rechtsklik op de oortjes en kies Opnieuw verbinden. De app probeert het
+  automatisch een tweede keer. Controleer ook de accu en Bluetooth.
+- Onder AirPods selecteren kies je de vermelding met jouw naam. De toevoeging
+  'Find My' hoort bij de naam die Windows op deze pc toont.
+- Bij geen geluid open je met Win + Ctrl + V de geluidsuitvoer. Sommige games
+  en belapps hebben hun eigen uitvoerkeuze. Kies daar zo nodig de AirPods.
+- Alleen bij de eerste koppeling van AirPods Pro 3 met een nieuwe pc
+  open je het doosje met beide oortjes erin en tik je tweemaal op de voorkant
+  tot het lampje wit knippert. Kies in Windows Bluetooth-instellingen >
+  Apparaat toevoegen > Bluetooth en selecteer je AirPods.
+- Staat het pictogram onder het pijltje ^ naast de klok? Sleep het naar de klok.
+  Is de app afgesloten, zoek dan AirPods Switch in Start.
+
+## Voorkeuren
+
+Rechtsklik voor automatisch starten, meldingen en audio omschakelen.
+Bij automatisch omschakelen onthoudt de app tijdens deze sessie de uitvoer
+van vóór het verbinden. Na verbreken probeert hij die te herstellen als die
+nog beschikbaar is. De app neemt bij het starten geen AirPods over.
+Fouten kunnen ook met uitgeschakelde gewone meldingen worden weergegeven.
+
+Afsluiten stopt alleen de app. Voor verwijderen sluit je de app af en voer
+je Verwijderen.ps1 uit in de projectmap. Je Bluetooth-koppeling blijft staan.
+
