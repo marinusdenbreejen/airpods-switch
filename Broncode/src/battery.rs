@@ -8,11 +8,15 @@ use windows::{
 struct Reading {
     source: u64,
     seen: Option<Instant>,
+    case_charging: bool,
+    case_missing: bool,
     cells: [Option<(u8, Instant)>; 3],
 }
 static DATA: Mutex<Reading> = Mutex::new(Reading {
     source: 0,
     seen: None,
+    case_charging: false,
+    case_missing: false,
     cells: [None; 3],
 });
 
@@ -29,16 +33,23 @@ fn decode(b: &[u8]) -> Option<[u8; 3]> {
     Some(levels)
 }
 impl Reading {
-    fn update(&mut self, source: u64, levels: [u8; 3]) {
+    fn update(&mut self, source: u64, levels: [u8; 3], charging: bool) {
+        let now = Instant::now();
+        let has_case = levels[2] <= 10;
         if self.source != source {
-            if self.seen.is_some_and(|t| t.elapsed().as_secs() < 4) {
+            // Prefer a complete report when the case opens and the address rotates.
+            if self.seen.is_some_and(|t| t.elapsed().as_secs() < 4)
+                && !(has_case && (self.case_missing || self.cells[2].is_none()))
+            {
                 return;
             }
             self.source = source;
-            self.cells = [None; 3];
         }
-        let now = Instant::now();
         self.seen = Some(now);
+        self.case_missing = !has_case;
+        if has_case {
+            self.case_charging = charging
+        }
         for (cell, n) in self.cells.iter_mut().zip(levels) {
             if n <= 10 {
                 *cell = Some((n * 10, now))
@@ -46,11 +57,33 @@ impl Reading {
         }
     }
     fn line(&self) -> String {
-        let [l, r, c] = self.cells.map(|cell| match cell {
-            Some((pct, t)) if t.elapsed().as_secs() < 90 => format!("{pct}%"),
-            _ => "—".into(),
+        let [l, r, c] = std::array::from_fn(|i| {
+            let Some((pct, t)) = self.cells[i] else {
+                return "—".to_string();
+            };
+            let age = t.elapsed().as_secs();
+            if age >= 86400 {
+                return "—".into();
+            }
+            if age >= 90 || (i == 2 && self.case_missing) {
+                let time = match age {
+                    0..60 => "<1m".into(),
+                    60..3600 => format!("{}m", age / 60),
+                    _ => format!("{}u", age / 3600),
+                };
+                return format!("{pct}% ({time} geleden)");
+            }
+            if i == 2 && self.case_charging {
+                format!("{pct}% ⚡")
+            } else {
+                format!("{pct}%")
+            }
         });
-        format!("Links {l}   Rechts {r}   Doosje {c}")
+        if c == "—" {
+            format!("Links {l}   Rechts {r}\nDoosje — open het klepje")
+        } else {
+            format!("Links {l}   Rechts {r}\nDoosje {c}")
+        }
     }
 }
 pub fn line() -> String {
@@ -73,7 +106,11 @@ pub fn start() -> Result<BluetoothLEAdvertisementWatcher> {
                     let mut header = [0; 8];
                     DataReader::FromBuffer(&data)?.ReadBytes(&mut header)?;
                     if let Some(levels) = decode(&header) {
-                        DATA.lock().unwrap().update(evt.BluetoothAddress()?, levels);
+                        DATA.lock().unwrap().update(
+                            evt.BluetoothAddress()?,
+                            levels,
+                            header[7] & 0x40 != 0,
+                        );
                     }
                 }
             }
@@ -87,6 +124,20 @@ pub fn start() -> Result<BluetoothLEAdvertisementWatcher> {
 mod tests {
     use super::*;
     #[test]
+    fn charger_and_address_rotation() {
+        let mut r = Reading::default();
+        r.update(1, [6, 7, 15], false);
+        r.update(2, [6, 7, 4], true);
+        assert!(r.line().ends_with("Doosje 40% ⚡"));
+        r.seen = None;
+        r.update(3, [7, 8, 15], false);
+        assert!(r.line().ends_with("Doosje 40% (<1m geleden)"));
+        r.cells[2] = Some((40, Instant::now() - std::time::Duration::from_secs(600)));
+        assert!(r.line().ends_with("Doosje 40% (10m geleden)"));
+        r.update(3, [8, 9, 6], false);
+        assert!(r.line().ends_with("Doosje 60%"));
+    }
+    #[test]
     fn sides() {
         assert_eq!(decode(&[7, 25, 1, 39, 32, 0, 0x89, 0xd3]), Some([8, 9, 3]));
         assert_eq!(
@@ -99,11 +150,11 @@ mod tests {
     #[test]
     fn unavailable() {
         let mut r = Reading::default();
-        r.update(1, [0, 10, 15]);
-        r.update(2, [8, 9, 7]);
-        assert_eq!(r.line(), "Links 0%   Rechts 100%   Doosje —");
+        r.update(1, [0, 10, 15], false);
+        r.update(2, [8, 9, 15], false);
+        assert_eq!(r.line(), "Links 0%   Rechts 100%\nDoosje — open het klepje");
         r.cells[0] = Some((10, Instant::now() - std::time::Duration::from_secs(91)));
-        assert!(r.line().starts_with("Links —"));
+        assert!(r.line().starts_with("Links 10% (1m geleden)"));
     }
 }
 

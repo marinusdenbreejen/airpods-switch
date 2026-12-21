@@ -7,9 +7,11 @@ Bij rood is een actie mislukt. Houd de muis op het pictogram voor de status.
 ## Batterij van de AirPods Pro 3
 
 Houd de muis boven de oortjes. Links, rechts en het doosje hebben ieder
-een eigen percentage, afgerond in stappen van 10%. Een streepje betekent
-dat de app in de afgelopen 90 seconden geen waarde heeft ontvangen.
-Open het doosje met beide oortjes erin bij de pc en wacht even. Beweeg
+een eigen percentage in stappen van 10%. ⚡ geeft aan dat het doosje bij de
+laatste actuele meting aan het laden was. Als de waarde ontbreekt of de
+meting ouder is dan 90 seconden, toont de app de laatste stand met de
+leeftijd erbij (m voor minuten, u voor uren). Na 24 uur of een herstart
+verschijnt een streepje tot de volgende meting. Open het doosje met beide oortjes erin bij de pc en wacht even. Beweeg
 de muis zo nodig van het pictogram af en er weer naartoe.
 
 De app leest lokale Bluetooth LE-berichten van AirPods Pro 3 in de buurt.
@@ -62,4 +64,3 @@ Fouten kunnen ook met uitgeschakelde gewone meldingen worden weergegeven.
 
 Afsluiten stopt alleen de app. Voor verwijderen sluit je de app af en voer
 je Verwijderen.ps1 uit in de projectmap. Je Bluetooth-koppeling blijft staan.
-
