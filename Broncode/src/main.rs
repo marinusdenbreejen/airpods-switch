@@ -123,6 +123,9 @@ impl App {
         let _ = Shell_NotifyIconW(NIM_MODIFY, &n);
     }
     fn status(&self) -> (usize, &str) {
+        self.status_with(battery::connected())
+    }
+    fn status_with(&self, connected: bool) -> (usize, &str) {
         if self.busy {
             (2, "Bezig…")
         } else if self.error.is_some() {
@@ -130,9 +133,13 @@ impl App {
         } else if !self.devices.contains_key(&self.id) {
             (0, "Kies een apparaat")
         } else if self.active().is_empty() {
-            (0, "Niet verbonden")
+            if connected && self.devices[&self.id].pro3 {
+                (4, "Verbonden met ander apparaat")
+            } else {
+                (0, "Niet verbonden")
+            }
         } else {
-            (1, "Verbonden")
+            (1, "Verbonden met Windows")
         }
     }
     unsafe fn draw(&mut self, add: bool) {
@@ -279,6 +286,7 @@ impl App {
             }
             self.fail(if action==2{"Verbreek de verbinding via Bluetooth-instellingen."}else{"Doe je AirPods in. Verbreek zo nodig eerst de verbinding op je Mac of iPhone en klik opnieuw."});
         } else if action == 2 {
+            battery::forget_connection();
             if self.restore() {
                 self.notice(
                     "Verbinding verbroken. Kies je AirPods op je Apple-apparaat.",
@@ -513,6 +521,7 @@ unsafe fn run() -> Result<()> {
         include_bytes!("36e49a.png"),
         include_bytes!("ffbc44.png"),
         include_bytes!("ff6262.png"),
+        include_bytes!("409aff.png"),
     ] {
         app.icons.push(CreateIconFromResourceEx(
             bytes,
@@ -526,7 +535,7 @@ unsafe fn run() -> Result<()> {
     let _watcher = battery::start().ok();
     app.refresh();
     APP.with(|a| a.replace(app));
-    SetTimer(h, 1, 3000, None);
+    SetTimer(h, 1, 1500, None);
     let mut m = MSG::default();
     while GetMessageW(&mut m, None, 0, 0).0 > 0 {
         let _ = TranslateMessage(&m);
@@ -540,5 +549,44 @@ fn main() {
         if let Err(e) = run() {
             let _ = MessageBoxW(None, &HSTRING::from(e.to_string()), NAME, MB_ICONERROR);
         }
+    }
+}
+
+#[test]
+fn takeover_colors() {
+    let mut a = App::default();
+    a.id = "test".into();
+    a.devices.insert(a.id.clone(), audio::Buds::default());
+    assert_eq!(a.status_with(true).0, 0);
+    a.devices.get_mut("test").unwrap().pro3 = true;
+    assert_eq!(a.status_with(false).0, 0);
+    a.devices.get_mut("test").unwrap().active = "Windows".into();
+    assert_eq!(a.status_with(true).0, 1);
+    a.devices.get_mut("test").unwrap().active.clear();
+    assert_eq!(a.status_with(true).0, 4);
+    a.busy = true;
+    assert_eq!(a.status_with(true).0, 2);
+    a.busy = false;
+    a.error = Some(Instant::now());
+    assert_eq!(a.status_with(true).0, 3);
+}
+#[test]
+#[ignore = "Live handoff to another device"]
+fn live_handoff() {
+    unsafe {
+        CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
+        let _watcher = battery::start().unwrap();
+        let mut a = App::default();
+        a.devices = audio::scan().unwrap();
+        a.id = a.devices.iter().find(|(_, d)| d.pro3).unwrap().0.clone();
+        for _ in 0..12 {
+            std::thread::sleep(Duration::from_secs(1));
+            a.devices = audio::scan().unwrap();
+            if a.status().0 == 4 {
+                break;
+            }
+        }
+        println!("{:?}", a.status());
+        assert_eq!(a.status().0, 4);
     }
 }

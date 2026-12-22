@@ -1,5 +1,5 @@
 Add-Type -AssemblyName System.Drawing
-foreach($color in @('e2e8f0','36e49a','ffbc44','ff6262')){
+foreach($color in @('e2e8f0','36e49a','ffbc44','ff6262','409aff')){
  $bmp=[Drawing.Bitmap]::new(64,64)
  $g=[Drawing.Graphics]::FromImage($bmp)
  $g.SmoothingMode='AntiAlias'

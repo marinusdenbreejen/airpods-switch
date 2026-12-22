@@ -1,7 +1,12 @@
 # AirPods Switch
 
 Klik één keer op de oortjes naast de klok om te verbinden of los te koppelen.
-Wit betekent vrij van Windows, groen betekent verbonden, oranje betekent bezig.
+Groen betekent verbonden met Windows. Blauw betekent dat de AirPods Pro 3
+een verbinding melden terwijl Windows ze niet als verbonden ziet. Dit gebeurt
+bijvoorbeeld als je iPhone of Mac het overneemt. Welk apparaat het is, kan
+Windows niet bepalen. Wit betekent dat er geen verbinding is gedetecteerd.
+Na 15 seconden zonder nieuw Bluetooth-signaal vervalt de blauwe status.
+Oranje betekent dat de app bezig is.
 Bij rood is een actie mislukt. Houd de muis op het pictogram voor de status.
 
 ## Batterij van de AirPods Pro 3
@@ -21,7 +26,7 @@ De naam van het gekozen audioapparaat bepaalt niet wie het bericht verzond.
 ## Van Mac, iPhone of iPad naar Windows
 
 1. Doe de AirPods in en pauzeer wat er speelt. Beëindig een eventueel gesprek.
-2. Klik op de witte oortjes in Windows. Wacht tot ze groen zijn.
+2. Klik op de witte of blauwe oortjes in Windows. Wacht tot ze groen zijn.
 3. Blijft de verbinding op het Apple-apparaat hangen? Kies op de Mac
    Bedieningspaneel > Bluetooth > je AirPods om los te koppelen.
    Op iPhone of iPad kies je Instellingen > Bluetooth > ⓘ naast je AirPods
@@ -30,7 +35,7 @@ De naam van het gekozen audioapparaat bepaalt niet wie het bericht verzond.
 ## Van Windows naar Apple
 
 1. Pauzeer eerst de audio zodat die niet hard via je luidsprekers verder speelt.
-2. Klik op de groene oortjes. Wacht tot het pictogram wit wordt.
+2. Klik op de groene oortjes. Wacht tot het pictogram wit of blauw wordt.
 3. Kies op de Mac onder Bedieningspaneel > Geluid je AirPods.
    Open op iPhone of iPad het bedieningspaneel, tik bij de mediaspeler
    op AirPlay en kies je AirPods. Soms doet Apple dit al automatisch.

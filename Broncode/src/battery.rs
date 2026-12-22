@@ -10,6 +10,7 @@ struct Reading {
     seen: Option<Instant>,
     case_charging: bool,
     case_missing: bool,
+    connection: u8,
     cells: [Option<(u8, Instant)>; 3],
 }
 static DATA: Mutex<Reading> = Mutex::new(Reading {
@@ -17,11 +18,12 @@ static DATA: Mutex<Reading> = Mutex::new(Reading {
     seen: None,
     case_charging: false,
     case_missing: false,
+    connection: 0,
     cells: [None; 3],
 });
 
 // Apple proximity pairing, manufacturer 0x004c, AirPods Pro 3 product 0x2027.
-// Only the public eight-byte header is read.
+// Only the public eleven-byte header is read.
 fn decode(b: &[u8]) -> Option<[u8; 3]> {
     if b.len() < 8 || b[0] != 7 || b[1] != 25 || b[3..5] != [0x27, 0x20] {
         return None;
@@ -33,7 +35,7 @@ fn decode(b: &[u8]) -> Option<[u8; 3]> {
     Some(levels)
 }
 impl Reading {
-    fn update(&mut self, source: u64, levels: [u8; 3], charging: bool) {
+    fn update(&mut self, source: u64, levels: [u8; 3], charging: bool, connection: u8) {
         let now = Instant::now();
         let has_case = levels[2] <= 10;
         if self.source != source {
@@ -46,6 +48,7 @@ impl Reading {
             self.source = source;
         }
         self.seen = Some(now);
+        self.connection = connection;
         self.case_missing = !has_case;
         if has_case {
             self.case_charging = charging
@@ -55,6 +58,10 @@ impl Reading {
                 *cell = Some((n * 10, now))
             }
         }
+    }
+    fn connected(&self) -> bool {
+        // Proximity state 4 idle, 5 media, 6 call, 7 ringing.
+        matches!(self.connection, 4..=7) && self.seen.is_some_and(|t| t.elapsed().as_secs() < 15)
     }
     fn line(&self) -> String {
         let [l, r, c] = std::array::from_fn(|i| {
@@ -86,6 +93,12 @@ impl Reading {
         }
     }
 }
+pub fn connected() -> bool {
+    DATA.lock().unwrap().connected()
+}
+pub fn forget_connection() {
+    DATA.lock().unwrap().connection = 0;
+}
 pub fn line() -> String {
     DATA.lock().unwrap().line()
 }
@@ -103,13 +116,14 @@ pub fn start() -> Result<BluetoothLEAdvertisementWatcher> {
                     if data.Length()? < 27 {
                         continue;
                     }
-                    let mut header = [0; 8];
+                    let mut header = [0; 11];
                     DataReader::FromBuffer(&data)?.ReadBytes(&mut header)?;
                     if let Some(levels) = decode(&header) {
                         DATA.lock().unwrap().update(
                             evt.BluetoothAddress()?,
                             levels,
                             header[7] & 0x40 != 0,
+                            header[10],
                         );
                     }
                 }
@@ -126,16 +140,28 @@ mod tests {
     #[test]
     fn charger_and_address_rotation() {
         let mut r = Reading::default();
-        r.update(1, [6, 7, 15], false);
-        r.update(2, [6, 7, 4], true);
+        r.update(1, [6, 7, 15], false, 0);
+        r.update(2, [6, 7, 4], true, 0);
         assert!(r.line().ends_with("Doosje 40% ⚡"));
         r.seen = None;
-        r.update(3, [7, 8, 15], false);
+        r.update(3, [7, 8, 15], false, 0);
         assert!(r.line().ends_with("Doosje 40% (<1m geleden)"));
         r.cells[2] = Some((40, Instant::now() - std::time::Duration::from_secs(600)));
         assert!(r.line().ends_with("Doosje 40% (10m geleden)"));
-        r.update(3, [8, 9, 6], false);
+        r.update(3, [8, 9, 6], false, 0);
         assert!(r.line().ends_with("Doosje 60%"));
+    }
+    #[test]
+    fn connection_expires_independently_of_battery() {
+        let mut r = Reading::default();
+        for code in [0, 4, 5, 6, 7, 8] {
+            r.update(1, [6, 8, 7], false, code);
+            assert_eq!(r.connected(), matches!(code, 4..=7));
+        }
+        r.update(1, [6, 8, 7], false, 5);
+        r.seen = Some(Instant::now() - std::time::Duration::from_secs(16));
+        assert!(!r.connected());
+        assert!(r.line().contains("80%"));
     }
     #[test]
     fn sides() {
@@ -150,8 +176,8 @@ mod tests {
     #[test]
     fn unavailable() {
         let mut r = Reading::default();
-        r.update(1, [0, 10, 15], false);
-        r.update(2, [8, 9, 15], false);
+        r.update(1, [0, 10, 15], false, 0);
+        r.update(2, [8, 9, 15], false, 0);
         assert_eq!(r.line(), "Links 0%   Rechts 100%\nDoosje — open het klepje");
         r.cells[0] = Some((10, Instant::now() - std::time::Duration::from_secs(91)));
         assert!(r.line().starts_with("Links 10% (1m geleden)"));

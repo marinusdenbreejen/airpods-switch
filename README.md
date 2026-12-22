@@ -2,13 +2,13 @@
 
 Een kleine Windows 11-app in Rust. Klik op de oortjes naast de klok om je gekoppelde AirPods te verbinden of vrij te geven. De app kan de geluidsuitvoer mee omschakelen en de vorige uitvoer herstellen.
 
-**[Download versie 1.1.1 voor Windows x64](./AirPodsSwitch-1.1.1-x64.zip?raw=1)** · [Nederlandstalige handleiding](Handleiding.md)
+**[Download versie 1.2.0 voor Windows x64](./AirPodsSwitch-1.2.0-x64.zip?raw=1)** · [Nederlandstalige handleiding](Handleiding.md)
 
 Pak het zipbestand uit. Start AirPodsSwitch.exe direct, of voer Installeren.ps1 uit voor een snelkoppeling in Start en automatisch starten bij aanmelden. De lokale build is niet digitaal ondertekend. Sluit de app af via de rechtermuisknop voordat je een update installeert of Verwijderen.ps1 uitvoert.
 
 ### Bediening
 
-- **Linkerklik** verbindt of verbreekt de verbinding. Wit is losgekoppeld, groen verbonden, oranje bezig en rood een fout.
+- **Linkerklik** verbindt of verbreekt de verbinding. Groen betekent verbonden met Windows. Blauw verschijnt als de AirPods Pro 3 een verbinding melden terwijl Windows is losgekoppeld, bijvoorbeeld bij overname door een iPhone of Mac. Na 15 seconden zonder nieuw signaal vervalt die indicatie. Wit betekent geen bekende verbinding, oranje bezig en rood een fout.
 - **Rechterklik** opent de apparaatkeuze, Bluetooth-instellingen, voorkeuren en handleiding.
 - **Muis boven het icoon** toont bij AirPods Pro 3 de laatste batterijmetingen voor links, rechts en het doosje. Open het doosje even om de meting te vernieuwen.
 
@@ -29,7 +29,7 @@ Copy-Item Broncode/target/release/AirPodsSwitch.exe .
 De optionele hardwaretest gebruikt een geopende case met beide AirPods Pro 3 erin.
 
 ```powershell
-cargo test --locked --release --manifest-path Broncode/Cargo.toml live -- --ignored --nocapture
+cargo test --locked --release --manifest-path Broncode/Cargo.toml battery::live -- --ignored --nocapture
 ```
 
 Technische referenties voor [Bluetooth-audioprofielen](https://github.com/chrispoulter/bluetooth-audio-switch) en [de batterijvelden](https://github.com/AlexAli29/auricle/blob/main/docs/PROTOCOL.md).
