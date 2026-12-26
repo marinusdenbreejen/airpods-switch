@@ -2,7 +2,7 @@
 
 Een kleine Windows 11-app in Rust. Klik op de oortjes naast de klok om je gekoppelde AirPods te verbinden of vrij te geven. De app kan de geluidsuitvoer mee omschakelen en de vorige uitvoer herstellen.
 
-**[Download versie 1.2.0 voor Windows x64](./AirPodsSwitch-1.2.0-x64.zip?raw=1)** · [Nederlandstalige handleiding](Handleiding.md)
+**[Download versie 1.3.0 voor Windows x64](./AirPodsSwitch-1.3.0-x64.zip?raw=1)** · [Nederlandstalige handleiding](Handleiding.md)
 
 Pak het zipbestand uit. Start AirPodsSwitch.exe direct, of voer Installeren.ps1 uit voor een snelkoppeling in Start en automatisch starten bij aanmelden. De lokale build is niet digitaal ondertekend. Sluit de app af via de rechtermuisknop voordat je een update installeert of Verwijderen.ps1 uitvoert.
 
@@ -11,6 +11,10 @@ Pak het zipbestand uit. Start AirPodsSwitch.exe direct, of voer Installeren.ps1 
 - **Linkerklik** verbindt of verbreekt de verbinding. Groen betekent verbonden met Windows. Blauw verschijnt als de AirPods Pro 3 een verbinding melden terwijl Windows is losgekoppeld, bijvoorbeeld bij overname door een iPhone of Mac. Na 15 seconden zonder nieuw signaal vervalt die indicatie. Wit betekent geen bekende verbinding, oranje bezig en rood een fout.
 - **Rechterklik** opent de apparaatkeuze, Bluetooth-instellingen, voorkeuren en handleiding.
 - **Muis boven het icoon** toont bij AirPods Pro 3 de laatste batterijmetingen voor links, rechts en het doosje. Open het doosje even om de meting te vernieuwen.
+
+### Automatisch herstel bij foutcode 43
+
+Voor de MediaTek Bluetooth-adapter (USB VID 0489, PID E0E2, MI 00) kun je vóór het starten van de app eenmalig `BluetoothHerstel.ps1` uitvoeren. Bevestig het Windows-beheerdersvenster. Dit registreert een taak die uitsluitend op aanvraag de fout nogmaals controleert en zo nodig die ene adapter herstart. De app zelf draait zonder verhoogde rechten. Je kunt de controle uitzetten via het taakbalkmenu. Zie de [handleiding](Handleiding.md) voor de wachttijden en het verwijderen van de taak.
 
 ### Bereik en privacy
 

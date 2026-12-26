@@ -2,6 +2,9 @@ $ErrorActionPreference='Stop'
 $dir=Join-Path $env:LOCALAPPDATA 'AirPodsSwitch'
 $exe=Join-Path $dir 'AirPodsSwitch.exe'
 if(Get-Process AirPodsSwitch -ErrorAction SilentlyContinue){throw 'Sluit AirPods Switch eerst af via het pictogram naast de klok.'}
+if(Test-Path -LiteralPath (Join-Path $dir 'herstel.txt')){
+    & (Join-Path $PSScriptRoot 'BluetoothHerstel.ps1') -Verwijder
+}
 $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if((Get-Item $run).GetValue('AirPods Switch') -eq ('"'+$exe+'"')){
  Remove-ItemProperty -LiteralPath $run -Name 'AirPods Switch'

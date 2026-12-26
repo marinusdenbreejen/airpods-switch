@@ -59,6 +59,29 @@ of 'Apparaat verwijderen'. Je bestaande koppelingen blijven bewaard.
 - Staat het pictogram onder het pijltje ^ naast de klok? Sleep het naar de klok.
   Is de app afgesloten, zoek dan AirPods Switch in Start.
 
+## Automatisch Bluetooth-herstel
+
+Rechtsklik op de oortjes om 'Bluetooth automatisch herstellen (code 43)'
+aan of uit te zetten. Dit werkt zolang de app draait. Bij aanhoudende
+foutcode 43 start de app na ongeveer zes seconden een Windows-taak.
+Die controleert de fout opnieuw en herstart alleen de ingestelde
+MediaTek Bluetooth-adapter. Bluetooth-apparaten kunnen daarbij kort
+hun verbinding verliezen. De pc blijft aan en je koppelingen blijven staan.
+
+Oranje geeft aan dat de app op herstel wacht. Bij een mislukte poging
+wordt het pictogram rood. Controleer dan de adapter in Apparaatbeheer.
+Per storing volgt één poging, met minstens tien minuten tussen pogingen
+zolang de app draait. Bij een uitgeschakelde radio, andere foutcodes
+of gebruik op je Mac of iPhone doet de app niets aan de adapter.
+
+Is de optie grijs? Sluit de app en voer BluetoothHerstel.ps1 uit in
+PowerShell vanuit de uitgepakte map. Geef eenmalig beheerderstoestemming
+en start de app opnieuw. De taak AirPodsSwitch-MediaTek43 draait op
+aanvraag als SYSTEM en ondersteunt alleen de MediaTek Bluetooth-interface
+met VID 0489, PID E0E2 en MI 00. Het apparaat-ID blijft lokaal.
+Met .\BluetoothHerstel.ps1 -Verwijder verwijder je de taak en de lokale
+instelling. Verwijderen.ps1 doet dit ook bij het verwijderen van de app.
+
 ## Voorkeuren
 
 Rechtsklik voor automatisch starten, meldingen en audio omschakelen.

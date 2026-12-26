@@ -1,6 +1,8 @@
 #![windows_subsystem = "windows"]
 mod audio;
 mod battery;
+mod recovery;
+const REPAIR_SENT: u32 = WM_APP + 12;
 use std::{
     cell::RefCell,
     fs,
@@ -76,6 +78,8 @@ struct App {
     routed: String,
     drawn: String,
     restart: u32,
+    repair: recovery::Monitor,
+    watcher: Option<windows::Devices::Bluetooth::Advertisement::BluetoothLEAdvertisementWatcher>,
 }
 thread_local! {static APP:RefCell<App>=RefCell::new(App::default());}
 fn open(uri: &str) {
@@ -94,7 +98,10 @@ impl App {
     fn save(&self) {
         let _ = fs::write(
             setting(),
-            format!("{}\n{}\n{}", self.id, self.auto, self.tips),
+            format!(
+                "{}\n{}\n{}\n{}",
+                self.id, self.auto, self.tips, self.repair.enabled
+            ),
         );
     }
     fn active(&self) -> String {
@@ -126,7 +133,11 @@ impl App {
         self.status_with(battery::connected())
     }
     fn status_with(&self, connected: bool) -> (usize, &str) {
-        if self.busy {
+        if self.repair.waiting {
+            (2, "Bluetooth herstellen…")
+        } else if self.repair.failed {
+            (3, "Bluetooth-herstel niet gelukt")
+        } else if self.busy {
             (2, "Bezig…")
         } else if self.error.is_some() {
             (3, "Actie mislukt")
@@ -183,7 +194,43 @@ impl App {
             self.drawn.clear()
         }
     }
+    unsafe fn check_adapter(&mut self) {
+        use recovery::Event;
+        match self.repair.tick() {
+            Event::Start => {
+                self.notice(
+                    "Foutcode 43. De MediaTek Bluetooth-adapter wordt opnieuw gestart.",
+                    false,
+                );
+                let hwnd = self.hwnd.0 as usize;
+                std::thread::spawn(move || {
+                    let ok = recovery::request();
+                    let _ =
+                        PostMessageW(HWND(hwnd as _), REPAIR_SENT, WPARAM(ok as usize), LPARAM(0));
+                });
+            }
+            Event::Recovered => {
+                self.error = None;
+                if let Some(old) = self.watcher.take() {
+                    let _ = old.Stop();
+                }
+                battery::forget_connection();
+                self.watcher = battery::start().ok();
+                self.notice("De Bluetooth-adapter werkt weer.", false);
+            }
+            Event::Failed => self.notice(
+                "Bluetooth werkt nog niet. Controleer de MediaTek-adapter in Apparaatbeheer.",
+                true,
+            ),
+            Event::None => {}
+        }
+    }
     unsafe fn refresh(&mut self) {
+        self.check_adapter();
+        if self.repair.waiting {
+            self.draw(false);
+            return;
+        }
         if self.busy {
             return;
         }
@@ -234,6 +281,9 @@ impl App {
             return;
         }
         self.refresh();
+        if self.repair.waiting {
+            return;
+        }
         if !self.devices.contains_key(&self.id) {
             open("ms-settings:bluetooth");
             return;
@@ -326,7 +376,7 @@ impl App {
             )
         };
         let sep = || AppendMenuW(m, MF_SEPARATOR, 0, None);
-        let ready = !self.busy && self.devices.contains_key(&self.id);
+        let ready = !self.busy && !self.repair.waiting && self.devices.contains_key(&self.id);
         let on = !self.active().is_empty();
         line(
             0,
@@ -375,6 +425,12 @@ impl App {
         line(6, "Starten met Windows", true, startup())?;
         line(7, "Automatisch audio omschakelen", !self.busy, self.auto)?;
         line(8, "Meldingen weergeven", true, self.tips)?;
+        line(
+            10,
+            "Bluetooth automatisch herstellen (code 43)",
+            self.repair.id.is_some() && !self.repair.waiting,
+            self.repair.enabled && self.repair.id.is_some(),
+        )?;
         sep()?;
         line(9, "Afsluiten", !self.busy, false)?;
         Ok((m, ids))
@@ -409,6 +465,11 @@ impl App {
             }
             9 => {
                 let _ = PostMessageW(self.hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
+            }
+            10 => {
+                self.repair.enabled = !self.repair.enabled;
+                self.save();
+                self.refresh();
             }
             100.. => {
                 if let Some(id) = ids.get(i - 100) {
@@ -462,6 +523,17 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         match msg {
             TRAY if lp.0 as u32 == WM_LBUTTONUP => a.begin(0),
             DONE => a.finish(wp.0, lp.0 != 0),
+            REPAIR_SENT => {
+                if wp.0 == 0 && a.repair.waiting {
+                    a.repair.waiting = false;
+                    a.repair.failed = true;
+                    a.notice(
+                        "Hersteltaak niet bereikbaar. Controleer BluetoothHerstel.ps1.",
+                        true,
+                    );
+                    a.draw(false)
+                }
+            }
             WM_TIMER => a.refresh(),
             _ if msg == a.restart => a.draw(true),
             _ => return false,
@@ -477,6 +549,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 unsafe fn run() -> Result<()> {
     CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
     if std::env::args().nth(1).as_deref() == Some("--diagnose") {
+        println!("MediaTek: {}", recovery::diagnostic());
         println!("{}", audio::diagnose());
         return Ok(());
     }
@@ -532,7 +605,9 @@ unsafe fn run() -> Result<()> {
             LR_DEFAULTCOLOR,
         )?);
     }
-    let _watcher = battery::start().ok();
+    app.repair.id = recovery::adapter();
+    app.repair.enabled = lines.next() != Some("false");
+    app.watcher = battery::start().ok();
     app.refresh();
     APP.with(|a| a.replace(app));
     SetTimer(h, 1, 1500, None);
